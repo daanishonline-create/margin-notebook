@@ -3,11 +3,13 @@ function validateBackup(s){
  if(s?.version!==1||!Array.isArray(s.sections)||!s.sections.length)throw Error('Choose a Margin notebook backup.');
  for(const sec of s.sections){if(typeof sec.name!=='string'||!Array.isArray(sec.notes)||!sec.notes.length)throw Error('Invalid notebook.');
  for(const n of sec.notes){if(typeof n.name!=='string'||!Array.isArray(n.items)||!['grid','blank','ruled'].includes(n.paper)||![n.view?.x,n.view?.y,n.view?.z].every(finite)||n.view.z<1/65536||n.view.z>128)throw Error('Invalid note.');
- for(const i of n.items){if(!i||typeof i.id!=='string'||![i.x,i.y].every(finite)||!['text','line','stroke','image','box','ellipse'].includes(i.type))throw Error('Invalid canvas item.');
+ for(const i of n.items){if(!i||typeof i.id!=='string'||![i.x,i.y].every(finite)||!['text','line','stroke','image','box','ellipse','graph','file'].includes(i.type))throw Error('Invalid canvas item.');
  if(i.color&&!/^#[0-9a-f]{3,8}$/i.test(i.color))throw Error('Invalid ink colour.');
+ if(i.type==='file'&&(typeof i.name!=='string'||typeof i.src!=='string'||!/^data:[^,]*;base64,/.test(i.src)))throw Error('Invalid file.');
+ if(i.type==='graph'&&(!Array.isArray(i.expressions)||i.expressions.length!==2||!i.expressions.every(v=>typeof v==='string'&&v.length<=180)||!(i.range>0)))throw Error('Invalid graph.');
  if(i.type==='text'&&(typeof i.text!=='string'||!finite(i.size)))throw Error('Invalid text.');
  if(i.type==='image'&&!(typeof i.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.src)))throw Error('Invalid image.');
- if(['line','box','ellipse','image'].includes(i.type)&&![i.w,i.h].every(finite))throw Error('Invalid dimensions.');
+ if(['line','box','ellipse','image','file','graph'].includes(i.type)&&![i.w,i.h].every(finite))throw Error('Invalid dimensions.');
  if(i.type==='stroke'&&(!finite(i.width)||!Array.isArray(i.points)||!i.points.length||!i.points.every(p=>Array.isArray(p)&&p.length===3&&p.every(finite))))throw Error('Invalid stroke.');
  }}}
  return s;
