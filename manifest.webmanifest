@@ -1,0 +1,16 @@
+{
+  "name": "Margin Notebook",
+  "short_name": "Margin",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fcfcf7",
+  "theme_color": "#eff2eb",
+  "icons": [
+    {
+      "src": "icon.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
