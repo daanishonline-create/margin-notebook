@@ -6,7 +6,7 @@ function validateBackup(s){
  for(const i of n.items){if(!i||typeof i.id!=='string'||![i.x,i.y].every(finite)||!['text','line','stroke','image','box','ellipse','graph','file'].includes(i.type))throw Error('Invalid canvas item.');
  if(i.color&&!/^#[0-9a-f]{3,8}$/i.test(i.color))throw Error('Invalid ink colour.');
  if(i.type==='file'&&(typeof i.name!=='string'||typeof i.src!=='string'||!/^data:[^,]*;base64,/.test(i.src)))throw Error('Invalid file.');
- if(i.type==='graph'&&(!Array.isArray(i.expressions)||i.expressions.length!==2||!i.expressions.every(v=>typeof v==='string'&&v.length<=180)||!(i.range>0)))throw Error('Invalid graph.');
+ if(i.type==='graph'&&(!Array.isArray(i.expressions)||(i.expressions.length<1||i.expressions.length>10)||!i.expressions.every(v=>typeof v==='string'&&v.length<=180)||!(i.range>0)))throw Error('Invalid graph.');
  if(i.type==='text'&&(typeof i.text!=='string'||!finite(i.size)))throw Error('Invalid text.');
  if(i.type==='image'&&!(typeof i.src==='string'&&/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(i.src)))throw Error('Invalid image.');
  if(['line','box','ellipse','image','file','graph'].includes(i.type)&&![i.w,i.h].every(finite))throw Error('Invalid dimensions.');

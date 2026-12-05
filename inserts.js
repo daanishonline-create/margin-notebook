@@ -1,21 +1,18 @@
-function graphDialog(existing){
- let a,b,range;sheet('Graph functions',f=>{
- function field(name,value){const l=document.createElement('label');l.textContent=name;f.append(l);return input(l,value,name)}
- a=field('First function · y =',existing?.expressions[0]||'x^2');b=field('Second function · y =',existing?.expressions[1]??'2x + 1');range=field('Axis range (±)',existing?.range||10);
- },()=>{const expressions=[a.value.trim(),b.value.trim()];if(!expressions.some(Boolean))throw Error('Enter a function of x.');
- const extent=Number(range.value);if(!(extent>=.001&&extent<=100000))throw Error('Choose a range between .001 and 100000.');
- expressions.filter(Boolean).forEach(expr=>calculate(expr,1,true));
- if(existing){remember();Object.assign(existing,{expressions,range:extent});render();save()}else add({type:'graph',x:note.view.x-160/note.view.z,y:note.view.y-160/note.view.z,w:320/note.view.z,h:365/note.view.z,expressions,range:extent})})
-}
 function drawGraph(parent,it){
  const g=svg('g',{transform:'scale('+it.w/320+')'},parent);
- svg('rect',{width:320,height:365,rx:9,fill:'#fff',stroke:'#9aa99e'},g);
+ svg('rect',{width:320,height:325+20*it.expressions.length,rx:9,fill:'#fff',stroke:'#9aa99e'},g);
  for(let i=0;i<=10;i++){const v=10+30*i;svg('path',{d:'M'+v+' 10v300 M10 '+v+'h300',stroke:i===5?'#65736c':'#dde5df',fill:'none'},g)}
- const colors=['#3169b2','#bd4d72'];it.expressions.forEach((expr,k)=>{if(!expr)return;let path='',last=null;
- for(let i=0;i<=400;i++){const x=it.range*(i/200-1);let y;try{y=160-150*calculate(expr,x,true)/it.range}catch{y=NaN}
- if(!(y>=10&&y<=310)){last=null;continue}path+=(last===null||Math.abs(y-last)>120?'M':'L')+(10+i*.75)+' '+y+' ';last=y}
+ const colors=graphColors;let series;try{series=graphSeries(it)}catch{return}
+ series.forEach((fn,k)=>{const expr=it.expressions.filter(Boolean)[k];let path='',last=null;
+ const sequence=it.mode==='Sequence',param=it.mode&&it.mode!=='Function';
+ const lo=param?it.low:-it.range,hi=param?it.high:it.range,count=sequence?Math.min(800,Math.floor(hi)-Math.ceil(lo)):480;
+ for(let i=0;i<=count;i++){const t=sequence?Math.ceil(lo)+i:lo+(hi-lo)*i/count;
+ const [x,y]=fn(t),px=160+x*150/it.range,py=160-y*150/it.range;
+ if(!(px>=10&&px<=310&&py>=10&&py<=310)){last=null;continue}
+ if(sequence){svg('circle',{cx:px,cy:py,r:2.5,fill:colors[k]},g);continue}
+ path+=(last===null||Math.hypot(px-last[0],py-last[1])>140?'M':'L')+px+' '+py+' ';last=[px,py]}
  svg('path',{d:path,fill:'none',stroke:colors[k],'stroke-width':2},g);
- svg('text',{x:10,y:333+k*20,fill:colors[k],'font-size':14},g).textContent='y = '+expr});
+ svg('text',{x:10,y:333+k*20,fill:colors[k],'font-size':14},g).textContent=(it.mode==='Polar'?'r = ':it.mode==='Sequence'?'a(n) = ':it.mode==='Parametric'?'(x, y) = ':'y = ')+expr});
  svg('text',{x:285,y:175,fill:'#46564d','font-size':10},g).textContent=it.range
 }
 async function insertFile(file){

@@ -27,16 +27,8 @@ function settings(){let mode,accent,scratch;sheet('Settings',f=>{
  mode=document.createElement('select');for(const name of ['Light','Dark'])mode.add(new Option(name,name));mode.value=prefs.mode;field('Appearance').append(mode);
  accent=input(field('Sidebar and accent colour'));accent.type='color';accent.value=prefs.accent;
  scratch=input(field('Scribble to erase'));scratch.type='checkbox';scratch.checked=prefs.scribble;
- },()=>{prefs.mode=mode.value;prefs.accent=accent.value;prefs.scribble=scratch.checked;applyPrefs()})}
+ },()=>{prefs.mode=mode.value;prefs.accent=accent.value;prefs.scribble=scratch.checked;applyPrefs();render()})}
 applyPrefs();
-function smoothPath(points){if(points.length<2)return '';let d='M'+points[0].slice(0,2).join(' ');for(let i=1;i<points.length-1;i++){const a=points[i],b=points[i+1];d+=' Q'+a[0]+' '+a[1]+' '+(a[0]+b[0])/2+' '+(a[1]+b[1])/2}return d+' L'+points.at(-1).slice(0,2).join(' ')}
-function renderInk(g,it,first=0){
- const p=it.points;if(p.length===1){svg('circle',{cx:p[0][0],cy:p[0][1],r:it.width*.42,fill:it.color},g);return}
- // Draw short overlapping curves with rounded caps. Blend pressure across each run.
- for(let start=first;start<p.length-1;start+=8){const chunk=p.slice(start,start+9);const pressure=chunk.reduce((sum,a)=>sum+a[2],0)/chunk.length;
- svg('path',{d:smoothPath(chunk),stroke:it.color,fill:'none','stroke-width':it.width*(it.pressure?.52+.85*pressure:1),'stroke-linecap':'round','stroke-linejoin':'round'},g)}
- if(it.marker)g.setAttribute('opacity','.37')
-}
 function scratchErase(it){
  if(!prefs.scribble||it.marker||it.points.length<8)return false;
  const z=note.view.z,pts=it.points;let reversals=0,direction=0,anchor=pts[0][0],travel=0;
@@ -44,7 +36,7 @@ function scratchErase(it){
  for(const [x,y] of pts){lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
  const delta=x-anchor;if(Math.abs(delta)*z<7)continue;const sign=Math.sign(delta);if(direction&&sign!==direction)reversals++;travel+=Math.abs(delta);direction=sign;anchor=x}
  if(reversals<4||travel<3*(hi-lo)||(hi-lo)*z<18||(bottom-top)>(hi-lo)*1.35)return false;
- const ids=new Set();for(const g of world.querySelectorAll('[data-id]')){const obj=note.items.find(v=>v.id===g.dataset.id);if(!obj||obj===it||!['text','stroke','line'].includes(obj.type))continue;
+ const itemsById=new Map(note.items.map(obj=>[obj.id,obj]));const ids=new Set();for(const g of world.querySelectorAll('[data-id]')){const obj=itemsById.get(g.dataset.id);if(!obj||obj===it||!['text','stroke','line'].includes(obj.type))continue;
  const b=g.getBBox(),x=obj.x+b.x,y=obj.y+b.y,pad=3/z;
  if(pts.some(([px,py])=>it.x+px>=x-pad&&it.x+px<=x+b.width+pad&&it.y+py>=y-pad&&it.y+py<=y+b.height+pad))ids.add(obj.id)}
  if(!ids.size)return false;ids.add(it.id);note.items=note.items.filter(obj=>!ids.has(obj.id));return true

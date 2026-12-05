@@ -16,7 +16,7 @@ let note=first,db,ready=false,saveTimer,tool='pen',ink='#244d3c',width=2.6,histo
 const surface=$('surface'),world=$('world'),board=$('board');
 function section(){return state.sections.find(s=>s.notes.some(n=>n.id===state.current))}
 function status(s){$('status').textContent=s}
-function save(){if(!ready)return;status('○ Saving…');clearTimeout(saveTimer);saveTimer=setTimeout(flush,140)}
+function save(){if(!ready)return;status('○ Saving…');clearTimeout(saveTimer);saveTimer=setTimeout(flush,500)}
 let sequence=0;
 function flush(){if(!db||!ready)return;clearTimeout(saveTimer);const seq=++sequence;try{const tx=db.transaction('data','readwrite');tx.objectStore('data').put(state,'notebook');tx.oncomplete=()=>{if(seq===sequence)status('● Saved on device')};tx.onerror=()=>status('Save failed · export a backup')}catch{status('Save failed · export a backup')}}
 document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});window.addEventListener('pagehide',flush);
@@ -42,7 +42,8 @@ function drawItem(it){
  if(selected.has(it.id)){const b=g.getBBox();svg('rect',{x:b.x-4,y:b.y-4,width:b.width+8,height:b.height+8,fill:'none',stroke:'#1a8e74','stroke-dasharray':'4 3','vector-effect':'non-scaling-stroke'},g)}
  return g;
 }
-function camera(){const {x,y,z}=note.view,w=board.clientWidth,h=board.clientHeight;
+let cameraFrame=0;function camera(){if(!cameraFrame)cameraFrame=requestAnimationFrame(()=>{cameraFrame=0;paintCamera()})}
+function paintCamera(){const {x,y,z}=note.view,w=board.clientWidth,h=board.clientHeight;
  world.setAttribute('transform','translate('+w/2+' '+h/2+') scale('+z+') translate('+(-x)+' '+(-y)+')');
  let step=26*z;while(step<12)step*=4;while(step>80)step/=4;
  const p=$('pattern');for(const [k,v] of Object.entries({width:step,height:step,x:(w/2-x*z)%step,y:(h/2-y*z)%step}))p.setAttribute(k,v);
